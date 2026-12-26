@@ -3,7 +3,7 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
 import { Image, Minus, Plus, Maximize, Move, Eye, EyeOff } from '@lucide/vue'
 import { gridPath } from './grid'
-import { layout, ruler, type Settings } from './layout'
+import { layout, type Settings } from './layout'
 
 const props = defineProps<{
   /** Decoded local image. */
@@ -30,7 +30,6 @@ const ratio = computed(() => Math.min(available.value.width / width.value,
   available.value.height / height.value) * zoom.value)
 const path = computed(() => props.plan.error ? '' :
   gridPath(width.value, height.value, props.plan.cell, props.settings))
-const bar = computed(() => ruler(width.value, height.value, props.plan, props.settings))
 watch(() => props.image, () => { zoom.value = 1; visible.value = true })
 
 let drag: { x: number, y: number, id: number } | undefined
@@ -79,13 +78,6 @@ function nudge(event: KeyboardEvent) {
           <image :href="image.src" :width :height />
           <path v-if="visible" :d="path" :stroke="settings.color" :stroke-width="settings.weight"
             :opacity="settings.opacity / 100" fill="none" />
-          <g v-if="bar" :transform="`translate(${bar.x} ${bar.y}) scale(${bar.font})`">
-            <rect :width="bar.box / bar.font" height="3" fill="black" opacity=".75" />
-            <text :x="bar.box / bar.font / 2" y="1.35" fill="white" font-size="1"
-              font-weight="bold" text-anchor="middle">{{ bar.label }}</text>
-            <path :d="`M1 2v.5M1 2.25h${bar.length / bar.font}M${1 + bar.length / bar.font} 2v.5`"
-              stroke="white" stroke-width=".125" />
-          </g>
           <g v-if="settings.format === 'PDF' && !plan.error" stroke="#ffb428"
             :stroke-width="2 / ratio" :stroke-dasharray="`${8 / ratio} ${5 / ratio}`">
             <line v-for="i in plan.columns - 1" :key="'x'+i"

@@ -1,21 +1,21 @@
 # Grid Maker
 
-Open a PNG, JPEG or WebP image or drop it onto the editor. The sample island map lets you try the controls first. The browser processes files locally.
+Start with a black grid on a white background, or open a PNG, JPEG or WebP image. You can also drag a file onto the editor. The browser processes files locally.
 
 ## Align the grid
 
 Choose squares or hexagons. Cell size measures the distance between opposite sides. Drag the grid or focus the preview and use the arrow keys to move it by one source pixel. Hold Shift to move ten pixels.
 
-The scale bar shows a measured length in the downloaded file. Turn it off to remove it from the preview and download. The eye button hides the grid for comparison in the preview only.
+The eye button hides the grid for comparison in the preview only.
 
 ## Print a PDF
 
 Choose a paper size, orientation and cell size in centimeters. Each sheet has 1 cm margins.
 
 - **Fit to page** centers the image on one sheet. Changing the cell size changes the number of cells. The default is a 1 cm cell on landscape A4.
-- **Tile across pages** locks the current grid to the image. Increase the cell size to spread the image over more sheets. Choose the paper size before switching to tiles if you want to start from a particular fit. To set an exact pixel spacing first, select PNG, adjust the grid and return to PDF with tiling enabled.
+- **Tile across pages** starts at 200% of the fitted image size. Adjust **Print scale** to change the size of the image while keeping the printed cell size. At 100% the image fits on one sheet. Changing the cell size while tiling scales the image with the grid.
 
-Dashed orange lines mark sheet boundaries in the preview. Print at 100% or actual size. Trim the margins and join sheets from left to right, then top to bottom. The scale bar appears on the first sheet.
+Dashed orange lines mark sheet boundaries in the preview. Print at 100% or actual size. Trim the margins and join sheets from left to right, then top to bottom.
 
 The editor limits layouts to 100 sheets and approximately 40,000 cells.
 

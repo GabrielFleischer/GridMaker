@@ -2,16 +2,18 @@
 import { computed, onUnmounted, reactive, ref, shallowRef, useTemplateRef } from 'vue'
 import { Download, Upload, RotateCcw, Hexagon, Grid2X2, Check, ChevronDown,
   SlidersHorizontal, FileDown, Palette, RectangleHorizontal, RectangleVertical,
-  Ruler, LoaderCircle, FileImage, X } from '@lucide/vue'
+  LoaderCircle, FileImage, X } from '@lucide/vue'
 import Workspace from './Workspace.vue'
 import Slider from './Slider.vue'
-import { defaults, layout, papers, tile, type Settings } from './layout'
+import { defaults, layout, papers, setPrintScale, tile, type Settings } from './layout'
 import { download } from './export'
-import sample from '../island.jpg'
+import blank from './blank.svg'
+
+const blankName = 'Blank.png'
 
 const picker = useTemplateRef('picker')
 const image = shallowRef<HTMLImageElement>()
-const filename = ref('Island.jpg')
+const filename = ref(blankName)
 const settings = reactive(defaults(1536))
 const message = ref('')
 const busy = ref(false)
@@ -22,6 +24,10 @@ const width = computed(() => image.value?.naturalWidth || 1536)
 const height = computed(() => image.value?.naturalHeight || 1024)
 const pdf = computed(() => settings.format === 'PDF')
 const plan = computed(() => layout(width.value, height.value, settings))
+const printScale = computed({
+  get: () => Math.round(plan.value.scale / plan.value.fit * 100),
+  set: (percent: number) => setPrintScale(settings, plan.value, percent),
+})
 const pageCount = computed(() => plan.value.pages === 1 ? '1 page' : plan.value.pages + ' pages')
 const firstSheet = computed(() => tile(plan.value, width.value, height.value, 0))
 const maxPixels = computed(() => Math.max(width.value, height.value))
@@ -35,14 +41,16 @@ async function openImage(file?: File) {
     return
   }
   const next = new Image()
-  next.src = file ? URL.createObjectURL(file) : sample
+  next.src = file ? URL.createObjectURL(file) : blank
   try {
     await next.decode()
     if (id !== request) return
     if (image.value) URL.revokeObjectURL(image.value.src)
+    const previousScale = printScale.value
     image.value = next
-    filename.value = file?.name || 'Island.jpg'
-    settings.pixels = defaults(width.value).pixels
+    filename.value = file?.name || blankName
+    if (pdf.value && settings.tiled) printScale.value = previousScale
+    else settings.pixels = defaults(width.value).pixels
     settings.x = settings.y = 0
   } catch {
     if (id === request) message.value = 'Could not open this image. Try another PNG, JPEG or WebP file.'
@@ -72,9 +80,8 @@ function setFormat(format: Settings['format']) {
   settings.format = format
 }
 
-function setLayout(tiled: boolean) {
-  if (tiled && !settings.tiled) settings.pixels = plan.value.cell
-  settings.tiled = tiled
+function startTiling() {
+  if (!settings.tiled) printScale.value = 200
 }
 
 function move(x: number, y: number) {
@@ -153,9 +160,6 @@ async function save() {
               </label>
             </div>
           </div>
-          <label class="toggle"><Ruler :size="17" />Scale bar
-            <input type="checkbox" role="switch" v-model="settings.bar">
-          </label>
         </section>
         <section>
           <h2><FileDown />Export settings</h2>
@@ -180,9 +184,11 @@ async function save() {
               </div>
             </div>
             <div class="options">
-              <button :aria-pressed="!settings.tiled" @click="setLayout(false)">Fit to page</button>
-              <button :aria-pressed="settings.tiled" @click="setLayout(true)">Tile across pages</button>
+              <button :aria-pressed="!settings.tiled" @click="settings.tiled = false">Fit to page</button>
+              <button :aria-pressed="settings.tiled" @click="startTiling">Tile across pages</button>
             </div>
+            <Slider v-if="settings.tiled" label="Print scale" v-model="printScale"
+              :min="100" :max="Math.max(500, printScale)" :step="1" unit="%" />
             <div v-if="!plan.error && image" class="sheet">
               <svg :viewBox="`0 0 ${plan.pageWidth} ${plan.pageHeight}`" aria-label="First sheet preview">
                 <svg :x="firstSheet.left" :y="firstSheet.top" :width="firstSheet.width * plan.scale"
@@ -192,7 +198,7 @@ async function save() {
               </svg>
               <div>
                 <strong>{{ pageCount }} · {{ settings.paper }} · 1 cm margins</strong>
-                <small v-if="settings.tiled && plan.pages === 1">Increase cell size to add sheets.</small>
+                <small v-if="settings.tiled && plan.pages === 1">Increase print scale to add sheets.</small>
                 <small v-else-if="plan.pages > 1">{{ plan.columns }} across × {{ plan.rows }} down</small>
                 <small>Print at 100% scale</small>
               </div>

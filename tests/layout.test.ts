@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaults, layout, ruler, tile } from '../src/layout'
+import { defaults, layout, setPrintScale, tile } from '../src/layout'
 import { gridPath } from '../src/grid'
 
 describe('grid geometry', () => {
@@ -27,9 +27,8 @@ describe('grid geometry', () => {
     const grid = { ...defaults(800), format: 'PNG' as const, pixels: 50 }
     const plan = layout(800, 600, grid)
     expect(plan.cell).toBe(50)
-    expect(ruler(800, 600, plan, grid)).toMatchObject({ length: 100, label: '100 px' })
-    grid.bar = false
-    expect(ruler(800, 600, plan, grid)).toBeUndefined()
+    grid.landscape = false
+    expect(layout(800, 600, grid).cell).toBe(50)
   })
 
   it('rejects excessive grid density', () => {
@@ -55,6 +54,20 @@ describe('print layout', () => {
     expect(portrait.pageWidth).toBe(plan.pageHeight)
   })
 
+  it('starts tiling at double the fitted size and keeps the printed grid size', () => {
+    const grid = defaults(1536)
+    const fit = layout(1536, 1024, grid)
+    setPrintScale(grid, fit, 200)
+    const tiled = layout(1536, 1024, grid)
+    expect([tiled.columns, tiled.rows]).toEqual([2, 2])
+    expect(tiled.scale).toBeCloseTo(fit.scale * 2)
+    expect(tiled.cell * tiled.scale).toBeCloseTo(72 / 2.54)
+    setPrintScale(grid, tiled, 300)
+    expect(layout(1536, 1024, grid).pages).toBe(9)
+    grid.tiled = false
+    expect(layout(1536, 1024, grid).pages).toBe(1)
+  })
+
   it('keeps the grid aligned when crossing a sheet boundary', () => {
     const grid = { ...defaults(3000), tiled: true, pixels: 100, cm: 1, x: 10 }
     const plan = layout(3000, 2300, grid)
@@ -66,7 +79,6 @@ describe('print layout', () => {
     expect(next.x + next.width).toBeCloseTo(3000)
     expect(tile(plan, 3000, 2300, 2).y).toBeCloseTo(1900)
     expect(plan.cell).toBe(100)
-    expect(ruler(3000, 2300, plan, grid)?.label).toBe('2 cm')
     expect(layout(2770, 1900, grid).pages).toBe(1)
     expect(layout(30000, 30000, grid).error).toMatch(/100 pages/)
   })

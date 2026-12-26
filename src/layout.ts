@@ -30,8 +30,6 @@ export interface Settings {
   weight: number
   /** Stroke opacity as a percentage. */
   opacity: number
-  /** Include a labeled ruler on the image. */
-  bar: boolean
 }
 
 /** Start with a landscape sheet and roughly twenty columns for image downloads. */
@@ -39,7 +37,7 @@ export function defaults(width: number): Settings {
   return {
     format: 'PDF', shape: 'square', pixels: Math.max(1, Math.round(width / 20)),
     cm: 1, paper: 'A4', landscape: true, tiled: false, x: 0, y: 0,
-    color: '#ffffff', weight: 2, opacity: 65, bar: true,
+    color: '#000000', weight: 2, opacity: 65,
   }
 }
 
@@ -65,7 +63,14 @@ export function layout(width: number, height: number, settings: Settings) {
   } else if ((1 + width / cell) * (1 + height / cell) > 40000) {
     error = 'Increase the cell size to keep the grid under 40,000 cells.'
   }
-  return { pageWidth, pageHeight, scale, cell, tileWidth, tileHeight, columns, rows, pages, error }
+  return { pageWidth, pageHeight, fit, scale, cell, tileWidth, tileHeight, columns, rows, pages, error }
+}
+
+/** Enlarge the fitted image across sheets while keeping the printed cell size in centimeters. */
+export function setPrintScale(settings: Settings, plan: ReturnType<typeof layout>, percent: number) {
+  const pointsPerCell = settings.cm * 72 / 2.54
+  settings.pixels = pointsPerCell / (plan.fit * percent / 100)
+  settings.tiled = true
 }
 
 /** Position a sheet's image crop in source pixels and its top left corner in PDF points. */
@@ -79,20 +84,4 @@ export function tile(plan: ReturnType<typeof layout>, width: number, height: num
     left: (plan.pageWidth - Math.min(width, plan.tileWidth) * plan.scale) / 2,
     top: (plan.pageHeight - Math.min(height, plan.tileHeight) * plan.scale) / 2,
   }
-}
-
-/** Size a ruler to fit the first tile and label its length in output units. */
-export function ruler(width: number, height: number, plan: ReturnType<typeof layout>, settings: Settings) {
-  if (!settings.bar) return
-  const pdf = settings.format === 'PDF'
-  const area = tile(plan, width, height, 0)
-  const unit = pdf ? plan.cell / settings.cm : 1
-  const max = area.width / unit * 0.18
-  const power = 10 ** Math.floor(Math.log10(max))
-  const value = (max >= 5 * power ? 5 : max >= 2 * power ? 2 : 1) * power
-  const font = Math.min(area.width / 58, area.height / 16)
-  const length = value * unit
-  const label = Number(value.toPrecision(4)) + (pdf ? ' cm' : ' px')
-  const box = length + font * 2
-  return { length, label, font, x: font, y: area.height - font * 4, box }
 }

@@ -12,7 +12,7 @@
 }
 body, h1, h2, p { margin: 0 }
 button, input, select { font: inherit; color: inherit; min-width: 0 }
-button, .toolbar span, small, h1, h2, .toggle, .zoom, .number {
+button, .toolbar span, small, h1, h2, .zoom, .number {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -133,7 +133,7 @@ h2 svg { color: var(--accent); width: 20px; height: 20px }
   border-color: var(--accent);
 }
 .slider { gap: 13px }
-.slider span, .colors, .toggle, .paper { font-size: 13px; font-weight: 600 }
+.slider span, .colors, .paper { font-size: 13px; font-weight: 600 }
 .slider span { width: 70px }
 .number {
   border-radius: 7px;
@@ -193,21 +193,6 @@ input[type=range]::-moz-range-thumb {
 .swatches button[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px }
 .swatches input { opacity: 0; cursor: pointer; position: absolute; inset: 0; width: 100%; height: 100% }
 .swatches label:focus-within { outline: 2px solid var(--accent) }
-.toggle { cursor: pointer; border-top: 1px solid #edf0ef; padding-top: 16px }
-.toggle svg { color: var(--muted) }
-.toggle input {
-  margin: 0 0 0 auto;
-  appearance: none;
-  width: 36px;
-  height: 21px;
-  border-radius: 16px;
-  padding: 3px;
-  background: #b0bab9;
-  cursor: pointer;
-}
-.toggle input::after { display: block; content: ''; background: white; width: 15px; height: 15px; border-radius: 50% }
-.toggle input:checked { background: var(--accent) }
-.toggle input:checked::after { transform: translateX(15px) }
 .paper { gap: 16px }
 .paper > * { flex: 1; display: grid; gap: 8px }
 .paper span { position: relative }
