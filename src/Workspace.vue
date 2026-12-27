@@ -2,9 +2,11 @@
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
 import { Image, Minus, Plus, Maximize, Move } from '@lucide/vue'
+import { useLanguage } from './language'
 import { gridPath } from './grid'
 import { layout, type Settings } from './layout'
 
+const { t } = useLanguage()
 const props = defineProps<{
   /** Decoded local image. */
   image: HTMLImageElement
@@ -68,7 +70,7 @@ function nudge(event: KeyboardEvent) {
     <div class="stage">
       <div ref="viewport" class="viewport">
         <svg class="art" :class="{ movable: settings.gridEnabled }" :tabindex="settings.gridEnabled ? 0 : -1"
-          :aria-label="settings.gridEnabled ? 'Drag or use arrow keys to move the grid' : name"
+          :aria-label="settings.gridEnabled ? t.moveKeys : name"
           :width="width * ratio" :height="height * ratio" :viewBox="`0 0 ${width} ${height}`"
           @pointerdown="start" @pointermove="move" @lostpointercapture="drag = undefined" @keydown="nudge">
           <image :href="image.src" :width :height />
@@ -85,12 +87,12 @@ function nudge(event: KeyboardEvent) {
       </div>
     </div>
     <div class="toolbar">
-      <span v-if="settings.gridEnabled"><Move :size="16" />Drag to move the grid</span>
+      <span v-if="settings.gridEnabled"><Move :size="16" />{{ t.moveGrid }}</span>
       <div class="zoom">
-        <button aria-label="Zoom out" :disabled="zoom <= 0.5" @click="zoom -= 0.25"><Minus /></button>
+        <button :aria-label="t.zoomOut" :disabled="zoom <= 0.5" @click="zoom -= 0.25"><Minus /></button>
         <output>{{ Math.round(zoom * 100) }}%</output>
-        <button aria-label="Zoom in" :disabled="zoom >= 4" @click="zoom += 0.25"><Plus /></button>
-        <button aria-label="Fit image" title="Fit image" @click="zoom = 1"><Maximize /></button>
+        <button :aria-label="t.zoomIn" :disabled="zoom >= 4" @click="zoom += 0.25"><Plus /></button>
+        <button :aria-label="t.fitImage" :title="t.fitImage" @click="zoom = 1"><Maximize /></button>
       </div>
     </div>
   </section>

@@ -4,6 +4,8 @@ Start with a black grid on a white background, or open a PNG, JPEG or WebP image
 
 On phones, tap **Options** to edit the grid and choose an export format. Tap **Done** or press Escape to return to the preview. You can import and export in either view.
 
+Grid Maker uses the first supported language in your browser preferences and defaults to British English. Click the flag at the top to choose English, French, German, Italian or Spanish. The browser remembers your choice. Select **Use browser language** to switch back to automatic detection.
+
 ## Align the grid
 
 Choose squares or hexagons. Cell size measures the distance between opposite sides. Drag the grid or focus the preview and use the arrow keys to move it by one source pixel. Hold Shift to move ten pixels.

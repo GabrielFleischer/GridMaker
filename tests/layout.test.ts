@@ -35,7 +35,7 @@ describe('grid geometry', () => {
     const grid = defaults(1000)
     grid.format = 'PNG'
     grid.pixels = 1
-    expect(layout(1000, 1000, grid).error).toMatch(/cell size/)
+    expect(layout(1000, 1000, grid).error).toBe('tooManyCells')
     grid.gridEnabled = false
     expect(layout(1000, 1000, grid).error).toBe('')
   })
@@ -47,7 +47,7 @@ describe('grid geometry', () => {
     grid.gridEnabled = false
     expect(layout(1536, 1024, grid)).toEqual(tiled)
     setPrintScale(grid, tiled, 1100)
-    expect(layout(1536, 1024, grid).error).toMatch(/100 pages/)
+    expect(layout(1536, 1024, grid).error).toBe('tooManyPages')
   })
 })
 
@@ -92,6 +92,6 @@ describe('print layout', () => {
     expect(tile(plan, 3000, 2300, 2).y).toBeCloseTo(1900)
     expect(plan.cell).toBe(100)
     expect(layout(2770, 1900, grid).pages).toBe(1)
-    expect(layout(30000, 30000, grid).error).toMatch(/100 pages/)
+    expect(layout(30000, 30000, grid).error).toBe('tooManyPages')
   })
 })

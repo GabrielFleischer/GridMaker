@@ -28,7 +28,7 @@ function commit(event: Event) {
     <input type="range" :aria-label="label" :min :max :step v-model.number="value"
       :style="{ '--fill': (value - min) / (max - min) * 100 + '%' }">
     <label class="number">
-      <input type="number" :aria-label="label + ' in ' + unit" :min :max :step :value
+      <input type="number" :aria-label="label + ' (' + unit + ')'" :min :max :step :value
         @change="commit" @keydown.enter="($event.target as HTMLInputElement).blur()">
       {{ unit }}
     </label>

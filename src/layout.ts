@@ -59,11 +59,11 @@ export function layout(width: number, height: number, settings: Settings) {
   const columns = Math.max(1, Math.ceil(width / tileWidth - 1e-9))
   const rows = Math.max(1, Math.ceil(height / tileHeight - 1e-9))
   const pages = columns * rows
-  let error = ''
+  let error: '' | 'tooManyPages' | 'tooManyCells' = ''
   if (settings.format === 'PDF' && pages > 100) {
-    error = 'This layout exceeds 100 pages. Reduce the print scale or choose larger paper.'
+    error = 'tooManyPages'
   } else if (settings.gridEnabled && (1 + width / cell) * (1 + height / cell) > 40000) {
-    error = 'Increase the cell size to keep the grid under 40,000 cells.'
+    error = 'tooManyCells'
   }
   return { pageWidth, pageHeight, fit, scale, cell, tileWidth, tileHeight, columns, rows, pages, error }
 }

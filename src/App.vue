@@ -4,13 +4,15 @@ import { useMediaQuery } from '@vueuse/core'
 import { Download, Upload, RotateCcw, Hexagon, Grid2X2, Check, ChevronDown,
   SlidersHorizontal, FileDown, Palette, RectangleHorizontal, RectangleVertical,
   LoaderCircle, FileImage, X, Settings2 } from '@lucide/vue'
+import LanguagePicker from './LanguagePicker.vue'
+import { useLanguage } from './language'
 import Workspace from './Workspace.vue'
 import Slider from './Slider.vue'
 import { defaults, layout, papers, setPrintScale, tile, type Settings } from './layout'
 import { download } from './export'
 import blank from './blank.svg'
 
-const blankName = 'Blank.png'
+const { t } = useLanguage()
 
 const compact = useMediaQuery('(max-width: 850px)')
 const optionsOpen = ref(false)
@@ -25,9 +27,10 @@ function closeOptions() {
 
 const picker = useTemplateRef('picker')
 const image = shallowRef<HTMLImageElement>()
-const filename = ref(blankName)
+const filename = ref('')
+const displayName = computed(() => filename.value || t.value.blank)
 const settings = reactive(defaults(1536))
-const message = ref('')
+const message = ref<'' | 'unsupported' | 'openFailed' | 'downloadFailed'>('')
 const busy = ref(false)
 const dragging = ref(false)
 const formats = ['PDF', 'PNG', 'JPEG'] as const
@@ -40,7 +43,7 @@ const printScale = computed({
   get: () => Math.round(plan.value.scale / plan.value.fit * 100),
   set: (percent: number) => setPrintScale(settings, plan.value, percent),
 })
-const pageCount = computed(() => plan.value.pages === 1 ? '1 page' : plan.value.pages + ' pages')
+const pageCount = computed(() => plan.value.pages + ' ' + (plan.value.pages === 1 ? t.value.page : t.value.pages))
 const firstSheet = computed(() => tile(plan.value, width.value, height.value, 0))
 const maxPixels = computed(() => Math.max(width.value, height.value))
 let request = 0
@@ -49,7 +52,7 @@ async function openImage(file?: File) {
   const id = ++request
   message.value = ''
   if (file && !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-    message.value = 'Choose a PNG, JPEG or WebP image.'
+    message.value = 'unsupported'
     return
   }
   const next = new Image()
@@ -60,13 +63,13 @@ async function openImage(file?: File) {
     if (image.value) URL.revokeObjectURL(image.value.src)
     const previousScale = printScale.value
     image.value = next
-    filename.value = file?.name || blankName
+    filename.value = file?.name || ''
     if (file) closeOptions()
     if (pdf.value && settings.tiled) printScale.value = previousScale
     else settings.pixels = defaults(width.value).pixels
     settings.x = settings.y = 0
   } catch {
-    if (id === request) message.value = 'Could not open this image. Try another PNG, JPEG or WebP file.'
+    if (id === request) message.value = 'openFailed'
   } finally {
     if (image.value !== next) URL.revokeObjectURL(next.src)
   }
@@ -107,9 +110,9 @@ async function save() {
   busy.value = true
   message.value = ''
   try {
-    await download(image.value, filename.value, { ...settings })
-  } catch (error) {
-    message.value = error instanceof Error ? error.message : 'Download failed. Try a smaller image.'
+    await download(image.value, displayName.value, { ...settings })
+  } catch {
+    message.value = 'downloadFailed'
   } finally {
     busy.value = false
   }
@@ -119,102 +122,105 @@ async function save() {
 <template>
   <main class="editor" @dragover.prevent="dragging = true" @drop.prevent="drop"
     @dragleave.self="dragging = false" @keydown.esc="closeOptions">
-    <div v-if="dragging" class="drop" @dragleave="dragging = false">Drop image here</div>
+    <div v-if="dragging" class="drop" @dragleave="dragging = false">{{ t.drop }}</div>
     <header>
-      <h1><img src="./logo.svg" alt="">Grid Maker</h1>
+      <div class="brand">
+        <h1><img src="./logo.svg" alt="">Grid Maker</h1>
+        <LanguagePicker />
+      </div>
       <input hidden ref="picker" type="file" accept="image/png,image/jpeg,image/webp" @change="selectFile">
-      <button class="action" @click="picker?.click()"><Upload />Import image</button>
+      <button class="action" @click="picker?.click()"><Upload />{{ t.importImage }}</button>
       <button v-if="compact" ref="optionsButton" class="action" aria-controls="options"
         :aria-expanded="optionsOpen" @click="optionsOpen ? closeOptions() : (optionsOpen = true)">
-        <Check v-if="optionsOpen" /><Settings2 v-else />{{ optionsOpen ? 'Done' : 'Options' }}
+        <Check v-if="optionsOpen" /><Settings2 v-else />{{ optionsOpen ? t.done : t.options }}
       </button>
     </header>
 
-    <aside id="options" aria-label="Options" v-show="!compact || optionsOpen">
+    <aside id="options" :aria-label="t.options" v-show="!compact || optionsOpen">
       <section>
         <div class="title">
-          <h2><SlidersHorizontal />Grid options</h2>
+          <h2><SlidersHorizontal />{{ t.gridOptions }}</h2>
           <button class="reset" @click="Object.assign(settings, defaults(width))">
-            <RotateCcw :size="14" />Reset
+            <RotateCcw :size="14" />{{ t.reset }}
           </button>
         </div>
         <label class="grid-switch">
-          Grid
+          {{ t.grid }}
           <input type="checkbox" role="switch" v-model="settings.gridEnabled">
         </label>
         <template v-if="settings.gridEnabled">
-          <div class="options" aria-label="Grid type" role="group">
+          <div class="options" :aria-label="t.gridType" role="group">
             <button :aria-pressed="settings.shape === 'square'" @click="settings.shape = 'square'">
-              <Grid2X2 />Square
+              <Grid2X2 />{{ t.square }}
             </button>
             <button :aria-pressed="settings.shape !== 'square'" @click="settings.shape = 'pointy'">
-              <Hexagon />Hexagonal
+              <Hexagon />{{ t.hexagonal }}
             </button>
           </div>
           <div v-if="settings.shape !== 'square'" class="options">
-            <button :aria-pressed="settings.shape === 'pointy'" @click="settings.shape = 'pointy'">Pointy top</button>
-            <button :aria-pressed="settings.shape === 'flat'" @click="settings.shape = 'flat'">Flat top</button>
+            <button :aria-pressed="settings.shape === 'pointy'" @click="settings.shape = 'pointy'">{{ t.pointy }}</button>
+            <button :aria-pressed="settings.shape === 'flat'" @click="settings.shape = 'flat'">{{ t.flat }}</button>
           </div>
-          <Slider v-if="pdf" label="Cell size" v-model="settings.cm" :min="0.1" :max="10" :step="0.1" unit="cm" />
-          <Slider v-else label="Cell size" v-model="settings.pixels" :min="1" :max="maxPixels" :step="1" unit="px" />
-          <small v-if="settings.shape !== 'square'" class="hex-note">Measure between opposite parallel sides.</small>
-          <Slider label="Line width" v-model="settings.weight" :min="0.5" :max="10" :step="0.5" unit="px" />
-          <Slider label="Opacity" v-model="settings.opacity" :min="0" :max="100" :step="1" unit="%" />
+          <Slider v-if="pdf" :label="t.cellSize" v-model="settings.cm" :min="0.1" :max="10" :step="0.1" unit="cm" />
+          <Slider v-else :label="t.cellSize" v-model="settings.pixels" :min="1" :max="maxPixels" :step="1" unit="px" />
+          <small v-if="settings.shape !== 'square'" class="hex-note">{{ t.hexNote }}</small>
+          <Slider :label="t.lineWidth" v-model="settings.weight" :min="0.5" :max="10" :step="0.5" unit="px" />
+          <Slider :label="t.opacity" v-model="settings.opacity" :min="0" :max="100" :step="1" unit="%" />
           <div class="colors">
-            Line color
+            {{ t.lineColour }}
             <div class="swatches">
-              <button v-for="color in colors" :key="color" :aria-label="'Use ' + color"
+              <button v-for="color in colors" :key="color" :aria-label="t.useColour + ' ' + color"
                 :style="{ background: color, color: color === '#ffffff' ? '#222' : 'white' }"
                 :aria-pressed="settings.color === color" @click="settings.color = color">
                 <Check v-if="settings.color === color" :size="15" :stroke-width="3" />
               </button>
               <label :style="{ background: colors.includes(settings.color) ? 'white' : settings.color }">
-                <Palette :size="16" /><input type="color" aria-label="Custom line color" v-model="settings.color">
+                <Palette :size="16" /><input type="color" :aria-label="t.customColour" v-model="settings.color">
               </label>
             </div>
           </div>
         </template>
       </section>
       <section>
-        <h2><FileDown />Export options</h2>
-        <div class="options formats" aria-label="File format" role="group">
+        <h2><FileDown />{{ t.exportOptions }}</h2>
+        <div class="options formats" :aria-label="t.format" role="group">
           <button v-for="format in formats" :key="format" :aria-pressed="settings.format === format"
             @click="setFormat(format)">{{ format }}</button>
         </div>
         <template v-if="pdf">
           <div class="paper">
-            <label>Paper size
+            <label>{{ t.paper }}
               <span><select v-model="settings.paper">
                 <option v-for="(_, paper) in papers" :key="paper">{{ paper }}</option>
               </select><ChevronDown :size="16" /></span>
             </label>
-            <div>Orientation
+            <div>{{ t.orientation }}
               <div class="options">
-                <button aria-label="Portrait" title="Portrait" :aria-pressed="!settings.landscape"
+                <button :aria-label="t.portrait" :title="t.portrait" :aria-pressed="!settings.landscape"
                   @click="settings.landscape = false"><RectangleVertical /></button>
-                <button aria-label="Landscape" title="Landscape" :aria-pressed="settings.landscape"
+                <button :aria-label="t.landscape" :title="t.landscape" :aria-pressed="settings.landscape"
                   @click="settings.landscape = true"><RectangleHorizontal /></button>
               </div>
             </div>
           </div>
           <div class="options">
-            <button :aria-pressed="!settings.tiled" @click="settings.tiled = false">Fit to page</button>
-            <button :aria-pressed="settings.tiled" @click="startTiling">Tile across pages</button>
+            <button :aria-pressed="!settings.tiled" @click="settings.tiled = false">{{ t.fitPage }}</button>
+            <button :aria-pressed="settings.tiled" @click="startTiling">{{ t.tile }}</button>
           </div>
-          <Slider v-if="settings.tiled" label="Print scale" v-model="printScale"
+          <Slider v-if="settings.tiled" :label="t.printScale" v-model="printScale"
             :min="100" :max="Math.max(500, printScale)" :step="1" unit="%" />
           <div v-if="!plan.error && image" class="sheet">
-            <svg :viewBox="`0 0 ${plan.pageWidth} ${plan.pageHeight}`" aria-label="First sheet preview">
+            <svg :viewBox="`0 0 ${plan.pageWidth} ${plan.pageHeight}`" :aria-label="t.firstSheet">
               <svg :x="firstSheet.left" :y="firstSheet.top" :width="firstSheet.width * plan.scale"
                 :height="firstSheet.height * plan.scale" overflow="hidden">
                 <image :href="image.src" :width="width * plan.scale" :height="height * plan.scale" />
               </svg>
             </svg>
             <div>
-              <strong>{{ pageCount }} · {{ settings.paper }} · 1 cm margins</strong>
-              <small v-if="settings.tiled && plan.pages === 1">Increase print scale to add sheets.</small>
-              <small v-else-if="plan.pages > 1">{{ plan.columns }} across × {{ plan.rows }} down</small>
-              <small>Print at 100% scale</small>
+              <strong>{{ pageCount }} · {{ settings.paper }} · {{ t.margins }}</strong>
+              <small v-if="settings.tiled && plan.pages === 1">{{ t.increaseScale }}</small>
+              <small v-else-if="plan.pages > 1">{{ plan.columns }} {{ t.across }} × {{ plan.rows }} {{ t.down }}</small>
+              <small>{{ t.actualSize }}</small>
             </div>
           </div>
         </template>
@@ -224,16 +230,16 @@ async function save() {
 
     <footer>
       <div v-if="message" class="notice" role="alert">
-        {{ message }}<button aria-label="Dismiss" @click="message = ''"><X /></button>
+        {{ t[message] }}<button :aria-label="t.dismiss" @click="message = ''"><X /></button>
       </div>
-      <p v-if="plan.error" role="alert">{{ plan.error }}</p>
+      <p v-if="plan.error" role="alert">{{ t[plan.error] }}</p>
       <button class="action primary" :disabled="busy || !image || !!plan.error" @click="save">
         <LoaderCircle v-if="busy" class="spin" /><Download v-else />
-        {{ busy ? 'Preparing…' : 'Export ' + settings.format }}
+        {{ busy ? t.preparing : t.exportFile.replace('{format}', settings.format) }}
       </button>
     </footer>
 
-    <Workspace v-if="image" :inert="optionsOpen" :image :name="filename" :settings :plan @move="move" />
-    <section v-else class="workspace loading">Opening image…</section>
+    <Workspace v-if="image" :inert="optionsOpen" :image :name="displayName" :settings :plan @move="move" />
+    <section v-else class="workspace loading">{{ t.opening }}</section>
   </main>
 </template>
