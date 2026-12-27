@@ -36,6 +36,18 @@ describe('grid geometry', () => {
     grid.format = 'PNG'
     grid.pixels = 1
     expect(layout(1000, 1000, grid).error).toMatch(/cell size/)
+    grid.gridEnabled = false
+    expect(layout(1000, 1000, grid).error).toBe('')
+  })
+
+  it('keeps sheet boundaries and the page limit when the grid is off', () => {
+    const grid = defaults(1536)
+    setPrintScale(grid, layout(1536, 1024, grid), 200)
+    const tiled = layout(1536, 1024, grid)
+    grid.gridEnabled = false
+    expect(layout(1536, 1024, grid)).toEqual(tiled)
+    setPrintScale(grid, tiled, 1100)
+    expect(layout(1536, 1024, grid).error).toMatch(/100 pages/)
   })
 })
 

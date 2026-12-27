@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onUnmounted, reactive, ref, shallowRef, useTemplateRef } from 'vue'
+import { computed, onUnmounted, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import { Download, Upload, RotateCcw, Hexagon, Grid2X2, Check, ChevronDown,
   SlidersHorizontal, FileDown, Palette, RectangleHorizontal, RectangleVertical,
-  LoaderCircle, FileImage, X } from '@lucide/vue'
+  LoaderCircle, FileImage, X, Settings2 } from '@lucide/vue'
 import Workspace from './Workspace.vue'
 import Slider from './Slider.vue'
 import { defaults, layout, papers, setPrintScale, tile, type Settings } from './layout'
@@ -10,6 +11,17 @@ import { download } from './export'
 import blank from './blank.svg'
 
 const blankName = 'Blank.png'
+
+const compact = useMediaQuery('(max-width: 850px)')
+const optionsOpen = ref(false)
+const optionsButton = useTemplateRef('optionsButton')
+watch(compact, () => { optionsOpen.value = false })
+
+function closeOptions() {
+  if (!optionsOpen.value) return
+  optionsOpen.value = false
+  optionsButton.value?.focus()
+}
 
 const picker = useTemplateRef('picker')
 const image = shallowRef<HTMLImageElement>()
@@ -49,6 +61,7 @@ async function openImage(file?: File) {
     const previousScale = printScale.value
     image.value = next
     filename.value = file?.name || blankName
+    if (file) closeOptions()
     if (pdf.value && settings.tiled) printScale.value = previousScale
     else settings.pixels = defaults(width.value).pixels
     settings.x = settings.y = 0
@@ -104,32 +117,32 @@ async function save() {
 </script>
 
 <template>
-  <div class="editor" @dragover.prevent="dragging = true" @drop.prevent="drop"
-    @dragleave.self="dragging = false">
+  <main class="editor" @dragover.prevent="dragging = true" @drop.prevent="drop"
+    @dragleave.self="dragging = false" @keydown.esc="closeOptions">
+    <div v-if="dragging" class="drop" @dragleave="dragging = false">Drop image here</div>
     <header>
       <h1><img src="./logo.svg" alt="">Grid Maker</h1>
       <input hidden ref="picker" type="file" accept="image/png,image/jpeg,image/webp" @change="selectFile">
-      <button class="action" @click="picker?.click()"><Upload />Open image</button>
-      <button class="action primary" :disabled="busy || !image || !!plan.error" @click="save">
-        <LoaderCircle v-if="busy" class="spin" /><Download v-else />
-        {{ busy ? 'Preparing…' : 'Download ' + settings.format }}
+      <button class="action" @click="picker?.click()"><Upload />Import image</button>
+      <button v-if="compact" ref="optionsButton" class="action" aria-controls="options"
+        :aria-expanded="optionsOpen" @click="optionsOpen ? closeOptions() : (optionsOpen = true)">
+        <Check v-if="optionsOpen" /><Settings2 v-else />{{ optionsOpen ? 'Done' : 'Options' }}
       </button>
     </header>
-    <div v-if="dragging" class="drop" @dragleave="dragging = false">Drop image here</div>
-    <div v-if="message" class="notice" role="alert">
-      {{ message }}<button aria-label="Dismiss" @click="message = ''"><X /></button>
-    </div>
-    <main>
-      <Workspace v-if="image" :image :name="filename" :settings :plan @move="move" />
-      <section v-else class="workspace loading">Opening image…</section>
-      <aside>
-        <section>
-          <div class="title">
-            <h2><SlidersHorizontal />Grid settings</h2>
-            <button class="reset" @click="Object.assign(settings, defaults(width))">
-              <RotateCcw :size="14" />Reset
-            </button>
-          </div>
+
+    <aside id="options" aria-label="Options" v-show="!compact || optionsOpen">
+      <section>
+        <div class="title">
+          <h2><SlidersHorizontal />Grid options</h2>
+          <button class="reset" @click="Object.assign(settings, defaults(width))">
+            <RotateCcw :size="14" />Reset
+          </button>
+        </div>
+        <label class="grid-switch">
+          Grid
+          <input type="checkbox" role="switch" v-model="settings.gridEnabled">
+        </label>
+        <template v-if="settings.gridEnabled">
           <div class="options" aria-label="Grid type" role="group">
             <button :aria-pressed="settings.shape === 'square'" @click="settings.shape = 'square'">
               <Grid2X2 />Square
@@ -160,54 +173,67 @@ async function save() {
               </label>
             </div>
           </div>
-        </section>
-        <section>
-          <h2><FileDown />Export settings</h2>
-          <div class="options formats" aria-label="File format" role="group">
-            <button v-for="format in formats" :key="format" :aria-pressed="settings.format === format"
-              @click="setFormat(format)">{{ format }}</button>
+        </template>
+      </section>
+      <section>
+        <h2><FileDown />Export options</h2>
+        <div class="options formats" aria-label="File format" role="group">
+          <button v-for="format in formats" :key="format" :aria-pressed="settings.format === format"
+            @click="setFormat(format)">{{ format }}</button>
+        </div>
+        <template v-if="pdf">
+          <div class="paper">
+            <label>Paper size
+              <span><select v-model="settings.paper">
+                <option v-for="(_, paper) in papers" :key="paper">{{ paper }}</option>
+              </select><ChevronDown :size="16" /></span>
+            </label>
+            <div>Orientation
+              <div class="options">
+                <button aria-label="Portrait" title="Portrait" :aria-pressed="!settings.landscape"
+                  @click="settings.landscape = false"><RectangleVertical /></button>
+                <button aria-label="Landscape" title="Landscape" :aria-pressed="settings.landscape"
+                  @click="settings.landscape = true"><RectangleHorizontal /></button>
+              </div>
+            </div>
           </div>
-          <template v-if="pdf">
-            <div class="paper">
-              <label>Paper size
-                <span><select v-model="settings.paper">
-                  <option v-for="(_, paper) in papers" :key="paper">{{ paper }}</option>
-                </select><ChevronDown :size="16" /></span>
-              </label>
-              <div>Orientation
-                <div class="options">
-                  <button aria-label="Portrait" title="Portrait" :aria-pressed="!settings.landscape"
-                    @click="settings.landscape = false"><RectangleVertical /></button>
-                  <button aria-label="Landscape" title="Landscape" :aria-pressed="settings.landscape"
-                    @click="settings.landscape = true"><RectangleHorizontal /></button>
-                </div>
-              </div>
-            </div>
-            <div class="options">
-              <button :aria-pressed="!settings.tiled" @click="settings.tiled = false">Fit to page</button>
-              <button :aria-pressed="settings.tiled" @click="startTiling">Tile across pages</button>
-            </div>
-            <Slider v-if="settings.tiled" label="Print scale" v-model="printScale"
-              :min="100" :max="Math.max(500, printScale)" :step="1" unit="%" />
-            <div v-if="!plan.error && image" class="sheet">
-              <svg :viewBox="`0 0 ${plan.pageWidth} ${plan.pageHeight}`" aria-label="First sheet preview">
-                <svg :x="firstSheet.left" :y="firstSheet.top" :width="firstSheet.width * plan.scale"
-                  :height="firstSheet.height * plan.scale" overflow="hidden">
-                  <image :href="image.src" :width="width * plan.scale" :height="height * plan.scale" />
-                </svg>
+          <div class="options">
+            <button :aria-pressed="!settings.tiled" @click="settings.tiled = false">Fit to page</button>
+            <button :aria-pressed="settings.tiled" @click="startTiling">Tile across pages</button>
+          </div>
+          <Slider v-if="settings.tiled" label="Print scale" v-model="printScale"
+            :min="100" :max="Math.max(500, printScale)" :step="1" unit="%" />
+          <div v-if="!plan.error && image" class="sheet">
+            <svg :viewBox="`0 0 ${plan.pageWidth} ${plan.pageHeight}`" aria-label="First sheet preview">
+              <svg :x="firstSheet.left" :y="firstSheet.top" :width="firstSheet.width * plan.scale"
+                :height="firstSheet.height * plan.scale" overflow="hidden">
+                <image :href="image.src" :width="width * plan.scale" :height="height * plan.scale" />
               </svg>
-              <div>
-                <strong>{{ pageCount }} · {{ settings.paper }} · 1 cm margins</strong>
-                <small v-if="settings.tiled && plan.pages === 1">Increase print scale to add sheets.</small>
-                <small v-else-if="plan.pages > 1">{{ plan.columns }} across × {{ plan.rows }} down</small>
-                <small>Print at 100% scale</small>
-              </div>
+            </svg>
+            <div>
+              <strong>{{ pageCount }} · {{ settings.paper }} · 1 cm margins</strong>
+              <small v-if="settings.tiled && plan.pages === 1">Increase print scale to add sheets.</small>
+              <small v-else-if="plan.pages > 1">{{ plan.columns }} across × {{ plan.rows }} down</small>
+              <small>Print at 100% scale</small>
             </div>
-          </template>
-          <small v-else><FileImage :size="16" />{{ width }} × {{ height }} px</small>
-          <p v-if="plan.error" role="alert">{{ plan.error }}</p>
-        </section>
-      </aside>
-    </main>
-  </div>
+          </div>
+        </template>
+        <small v-else><FileImage :size="16" />{{ width }} × {{ height }} px</small>
+      </section>
+    </aside>
+
+    <footer>
+      <div v-if="message" class="notice" role="alert">
+        {{ message }}<button aria-label="Dismiss" @click="message = ''"><X /></button>
+      </div>
+      <p v-if="plan.error" role="alert">{{ plan.error }}</p>
+      <button class="action primary" :disabled="busy || !image || !!plan.error" @click="save">
+        <LoaderCircle v-if="busy" class="spin" /><Download v-else />
+        {{ busy ? 'Preparing…' : 'Export ' + settings.format }}
+      </button>
+    </footer>
+
+    <Workspace v-if="image" :inert="optionsOpen" :image :name="filename" :settings :plan @move="move" />
+    <section v-else class="workspace loading">Opening image…</section>
+  </main>
 </template>

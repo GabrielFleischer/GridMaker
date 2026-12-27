@@ -2,11 +2,13 @@
 
 Start with a black grid on a white background, or open a PNG, JPEG or WebP image. You can also drag a file onto the editor. The browser processes files locally.
 
+On phones, tap **Options** to edit the grid and choose an export format. Tap **Done** or press Escape to return to the preview. You can import and export in either view.
+
 ## Align the grid
 
 Choose squares or hexagons. Cell size measures the distance between opposite sides. Drag the grid or focus the preview and use the arrow keys to move it by one source pixel. Hold Shift to move ten pixels.
 
-The eye button hides the grid for comparison in the preview only.
+Turn off **Grid** to preview and export the image without grid lines. Turn it back on to restore the grid and its position.
 
 ## Print a PDF
 

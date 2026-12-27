@@ -8,6 +8,8 @@ export const papers = {
 export interface Settings {
   /** File type for the next download. */
   format: 'PDF' | 'PNG' | 'JPEG'
+  /** Show the grid in the preview and include it in downloads. */
+  gridEnabled: boolean
   /** Grid shape and hexagon orientation. */
   shape: 'square' | 'flat' | 'pointy'
   /** Cell size in source pixels for raster files and tiled prints. */
@@ -35,7 +37,7 @@ export interface Settings {
 /** Start with a landscape sheet and roughly twenty columns for image downloads. */
 export function defaults(width: number): Settings {
   return {
-    format: 'PDF', shape: 'square', pixels: Math.max(1, Math.round(width / 20)),
+    format: 'PDF', gridEnabled: true, shape: 'square', pixels: Math.max(1, Math.round(width / 20)),
     cm: 1, paper: 'A4', landscape: true, tiled: false, x: 0, y: 0,
     color: '#000000', weight: 2, opacity: 65,
   }
@@ -59,8 +61,8 @@ export function layout(width: number, height: number, settings: Settings) {
   const pages = columns * rows
   let error = ''
   if (settings.format === 'PDF' && pages > 100) {
-    error = 'This layout exceeds 100 pages. Reduce the cell size or choose larger paper.'
-  } else if ((1 + width / cell) * (1 + height / cell) > 40000) {
+    error = 'This layout exceeds 100 pages. Reduce the print scale or choose larger paper.'
+  } else if (settings.gridEnabled && (1 + width / cell) * (1 + height / cell) > 40000) {
     error = 'Increase the cell size to keep the grid under 40,000 cells.'
   }
   return { pageWidth, pageHeight, fit, scale, cell, tileWidth, tileHeight, columns, rows, pages, error }

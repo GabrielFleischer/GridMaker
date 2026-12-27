@@ -25,12 +25,14 @@ function encode(canvas: HTMLCanvasElement, jpeg: boolean): Promise<Blob> {
 }
 
 function raster(ctx: CanvasRenderingContext2D, settings: Settings) {
-  const { width, height } = ctx.canvas
-  const plan = layout(width, height, settings)
-  ctx.globalAlpha = settings.opacity / 100
-  ctx.strokeStyle = settings.color
-  ctx.lineWidth = settings.weight
-  ctx.stroke(new Path2D(gridPath(width, height, plan.cell, settings)))
+  if (settings.gridEnabled) {
+    const { width, height } = ctx.canvas
+    const plan = layout(width, height, settings)
+    ctx.globalAlpha = settings.opacity / 100
+    ctx.strokeStyle = settings.color
+    ctx.lineWidth = settings.weight
+    ctx.stroke(new Path2D(gridPath(width, height, plan.cell, settings)))
+  }
   return encode(ctx.canvas, settings.format === 'JPEG')
 }
 
@@ -59,11 +61,13 @@ async function printFile(ctx: CanvasRenderingContext2D, settings: Settings) {
       x: x - area.x * scale, y: y - (height - area.y) * scale,
       width: width * scale, height: height * scale,
     })
-    const offset = { ...settings, x: settings.x - area.x, y: settings.y - area.y }
-    page.drawSvgPath(gridPath(area.width, area.height, plan.cell, offset), {
-      x, y, scale, borderColor: color, borderWidth: settings.weight,
-      borderOpacity: settings.opacity / 100,
-    })
+    if (settings.gridEnabled) {
+      const offset = { ...settings, x: settings.x - area.x, y: settings.y - area.y }
+      page.drawSvgPath(gridPath(area.width, area.height, plan.cell, offset), {
+        x, y, scale, borderColor: color, borderWidth: settings.weight,
+        borderOpacity: settings.opacity / 100,
+      })
+    }
     page.pushOperators(popGraphicsState())
   }
   return new Blob([new Uint8Array(await doc.save())], { type: 'application/pdf' })

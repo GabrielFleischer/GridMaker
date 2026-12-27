@@ -36,42 +36,58 @@ header, .file, .toolbar, .title, .slider, .colors, .swatches, .paper {
   display: flex;
   align-items: center;
 }
-header {
-  height: 76px;
-  padding: 0 3%;
-  gap: 12px;
+.editor {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "import preview" "settings preview" "export preview";
+  height: 100dvh;
   background: white;
+}
+header, aside, footer { border-right: 1px solid var(--line) }
+header {
+  grid-area: import;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 20px 18px 16px;
+  gap: 20px;
   border-bottom: 1px solid var(--line);
 }
-h1 { margin-right: auto; font-size: 23px; font-weight: 780; letter-spacing: -.9px; gap: 11px }
-h1 img { width: 36px }
-.action { height: 41px; padding: 0 17px; border: 1px solid #ced6d5; border-radius: 9px }
+h1 { font-size: 21px; font-weight: 780; letter-spacing: -.8px; gap: 10px }
+h1 img { width: 32px }
+.action { height: 44px; padding: 0 12px; border: 1px solid #ced6d5; border-radius: 9px }
 .primary { background: var(--accent); color: white; border-color: var(--accent) }
 .primary:hover { background: #07695e; color: white }
-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 358px;
-  align-items: start;
-  width: 94%;
-  max-width: 1750px;
-  gap: 24px;
-  margin: 26px auto;
+aside {
+  grid-area: settings;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
-section {
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: white;
-  box-shadow: 0 2px 4px #17373206;
+aside section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 20px 18px;
+  gap: 16px;
+}
+aside section + section { border-top: 1px solid var(--line) }
+footer {
+  grid-area: export;
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -4px 12px #13353106;
 }
 .workspace {
-  position: sticky;
-  top: 20px;
+  grid-area: preview;
+  min-width: 0;
   overflow: hidden;
   display: grid;
-  height: max(530px, calc(100dvh - 128px));
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
-.file, .toolbar { gap: 10px; padding: 0 20px; height: 56px; color: var(--muted); font-size: 13px }
+.workspace[inert] { visibility: hidden }
+.loading { place-content: center }
+.file, .toolbar { gap: 10px; padding: 0 20px; height: 50px; color: var(--muted); font-size: 13px }
 .file strong {
   white-space: nowrap;
   overflow: hidden;
@@ -80,8 +96,7 @@ section {
   font-size: 14px;
   font-weight: 650;
 }
-.file span { white-space: nowrap }
-.file button { margin-left: auto }
+.file span { margin-left: auto; white-space: nowrap }
 .stage {
   position: relative;
   background: radial-gradient(#ccd5d5 .9px, transparent 1px) center / 16px 16px #eff3f3;
@@ -89,20 +104,20 @@ section {
 }
 .viewport {
   position: absolute;
-  inset: clamp(18px, 2.5vw, 48px);
+  inset: clamp(12px, 1.5vw, 28px);
   display: flex;
   overflow: auto;
 }
 .art {
   margin: auto;
-  cursor: grab;
-  touch-action: none;
   user-select: none;
   background: white;
   box-shadow: 0 4px 12px #172f3026;
 }
-.art:active { cursor: grabbing }
+.art.movable { cursor: grab; touch-action: none }
+.art.movable:active { cursor: grabbing }
 .toolbar { justify-content: space-between }
+.toolbar .zoom { margin-left: auto }
 .zoom { gap: 4px; color: #25302f }
 .zoom output { min-width: 48px; text-align: center; font-weight: 600 }
 .zoom button:last-child { margin-left: 6px; position: relative }
@@ -113,8 +128,34 @@ section {
   height: 18px;
   border-left: 1px solid var(--line);
 }
-aside { display: grid; gap: 16px }
-aside section { display: grid; gap: 18px; padding: 22px }
+.grid-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+.grid-switch input {
+  appearance: none;
+  margin: 0;
+  padding: 3px;
+  width: 38px;
+  height: 22px;
+  border-radius: 12px;
+  background: #849390;
+  cursor: pointer;
+}
+.grid-switch input::before {
+  display: block;
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+}
+.grid-switch input:checked { background: var(--accent) }
+.grid-switch input:checked::before { transform: translateX(16px) }
 .title, .colors, .slider { justify-content: space-between }
 h2 { font-size: 17px; font-weight: 720; letter-spacing: -.4px; gap: 10px }
 h2 svg { color: var(--accent); width: 20px; height: 20px }
@@ -134,7 +175,7 @@ h2 svg { color: var(--accent); width: 20px; height: 20px }
 }
 .slider { gap: 13px }
 .slider span, .colors, .paper { font-size: 13px; font-weight: 600 }
-.slider span { width: 70px }
+.slider span { min-width: 70px }
 .number {
   border-radius: 7px;
   border: 1px solid var(--line);
@@ -178,7 +219,7 @@ input[type=range]::-moz-range-thumb {
   border: 0;
   border-radius: 50%;
 }
-.swatches { gap: 8px }
+.swatches { gap: 7px }
 .swatches > * {
   width: 24px;
   height: 24px;
@@ -214,7 +255,7 @@ small { color: var(--muted); font-size: 12px }
 .sheet strong { font-weight: 600 }
 .sheet small { margin-top: 2px }
 .notice, p { color: #a32e18; font-size: 13px }
-.notice { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 10px }
+.notice { display: flex; justify-content: center; align-items: center; gap: 12px; overflow-wrap: anywhere }
 .drop {
   position: fixed;
   inset: 0;
@@ -228,39 +269,48 @@ small { color: var(--muted); font-size: 12px }
 .spin { animation: spin 1s linear infinite }
 @keyframes spin { to { transform: rotate(360deg) } }
 @media (max-height: 830px) and (min-width: 851px) {
-  aside section { gap: 13px; padding: 17px 20px }
-  main { margin-block: 16px }
-  header { height: 66px }
-  .workspace { height: max(520px, calc(100dvh - 98px)) }
+  aside section { gap: 12px; padding-block: 16px }
+  header { gap: 14px; padding-block: 14px }
+  footer { padding-block: 12px }
 }
 @media (max-width: 850px) {
-  main { grid-template-columns: minmax(0, 1fr); margin-block: 16px; gap: 16px }
-  .workspace { position: static; height: clamp(320px, 66vw, 600px) }
-  aside { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start }
-  aside section { padding: 16px }
-}
-@media (max-width: 720px) {
-  aside, aside section { grid-template-columns: minmax(0, 1fr) }
-  header { height: 64px; gap: 6px }
-  h1 { font-size: 17px; gap: 6px }
-  h1 img { width: 28px }
-  .action { padding: 0 9px; font-size: 12px; gap: 5px; height: 36px }
-  .action svg { width: 15px }
-  .toolbar, .file { padding: 0 10px; font-size: 11px; height: 44px; gap: 6px }
-  .file strong { font-size: 12px }
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "import" "preview" "export";
+  }
+  header, aside, footer { border-right: 0 }
+  header {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  h1 { display: none }
+  aside { grid-area: preview }
+  aside section { max-width: 540px; margin-inline: auto }
+  footer { padding: 10px 12px max(10px, env(safe-area-inset-bottom)) }
+  .file, .toolbar { padding: 0 12px; font-size: 12px; height: 44px; gap: 6px }
+  .file strong { font-size: 13px }
   .zoom { gap: 0 }
-  .zoom output { min-width: 36px }
+  .zoom output { min-width: 38px }
+  .zoom button { width: 40px; height: 40px }
   .viewport { inset: 10px }
-  .swatches { gap: 6px }
+  .options button { min-height: 44px }
+  .grid-switch { min-height: 36px }
+  .number, select { height: 44px }
+  .paper span svg { top: 14px }
 }
-@media (max-width: 390px) {
-  .action svg, .toolbar span svg { display: none }
-  h1 { font-size: 15px }
-  .action { padding: 0 7px }
-  aside section { padding: 13px }
-  .slider { gap: 6px }
-  .options button { font-size: 12px; padding: 4px }
-  .paper { gap: 8px }
-  .toolbar span { font-size: 10px }
-  .swatches > * { width: 21px; height: 21px }
+@media (max-width: 430px) {
+  .toolbar span { display: none }
+  .toolbar .zoom { margin: auto }
+  aside section { padding: 16px }
+  .slider { gap: 8px }
+  .swatches { gap: 6px }
+  .swatches > * { width: 23px; height: 23px }
+  .paper { gap: 10px }
+}
+@media (max-width: 355px) {
+  .action { padding-inline: 9px }
+  .options button { gap: 4px; font-size: 12px }
+  .colors { flex-wrap: wrap; gap: 10px }
 }
