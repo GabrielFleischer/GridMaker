@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { useResizeObserver } from '@vueuse/core'
+import { useObjectUrl, useResizeObserver } from '@vueuse/core'
 import { Image, Minus, Plus, Maximize, Move } from '@lucide/vue'
 import { useLanguage } from './language'
+import { invertedInk } from './inverted'
 import { gridPath } from './grid'
 import { layout, type Settings } from './layout'
 
@@ -32,6 +33,20 @@ const ratio = computed(() => Math.min(available.value.width / width.value,
 const path = computed(() => !props.settings.gridEnabled || props.plan.error ? '' :
   gridPath(width.value, height.value, props.plan.cell, props.settings))
 watch(() => props.image, () => { zoom.value = 1 })
+
+// Reuse the same texture as the grid moves or changes shape.
+const ink = ref<Blob>()
+const inkUrl = useObjectUrl(ink)
+watch(() => props.settings.gridEnabled && props.settings.inverted && props.image,
+  (source, _, onCleanup) => {
+    ink.value = undefined
+    if (!source) return
+    let cancelled = false
+    onCleanup(() => { cancelled = true })
+    invertedInk(source).toBlob(blob => {
+      if (!cancelled && blob) ink.value = blob
+    })
+  }, { immediate: true })
 
 let drag: { x: number, y: number, id: number } | undefined
 function start(event: PointerEvent) {
@@ -74,7 +89,12 @@ function nudge(event: KeyboardEvent) {
           :width="width * ratio" :height="height * ratio" :viewBox="`0 0 ${width} ${height}`"
           @pointerdown="start" @pointermove="move" @lostpointercapture="drag = undefined" @keydown="nudge">
           <image :href="image.src" :width :height />
-          <path v-if="path" :d="path" :stroke="settings.color" :stroke-width="settings.weight"
+          <defs v-if="inkUrl">
+            <pattern id="inverted-ink" patternUnits="userSpaceOnUse" :width :height>
+              <image :href="inkUrl" :width :height />
+            </pattern>
+          </defs>
+          <path v-if="path" :d="path" :stroke="settings.inverted ? 'url(#inverted-ink) black' : settings.color" :stroke-width="settings.weight"
             :opacity="settings.opacity / 100" fill="none" />
           <g v-if="settings.format === 'PDF' && !plan.error" stroke="#ffb428"
             :stroke-width="2 / ratio" :stroke-dasharray="`${8 / ratio} ${5 / ratio}`">

@@ -2,8 +2,9 @@
 import { computed, onUnmounted, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { Download, Upload, RotateCcw, Hexagon, Grid2X2, Check, ChevronDown,
-  SlidersHorizontal, FileDown, Palette, RectangleHorizontal, RectangleVertical,
+  SlidersHorizontal, FileDown, RectangleHorizontal, RectangleVertical,
   LoaderCircle, FileImage, X, Settings2 } from '@lucide/vue'
+import GridColour from './GridColour.vue'
 import LanguagePicker from './LanguagePicker.vue'
 import { useLanguage } from './language'
 import Workspace from './Workspace.vue'
@@ -34,7 +35,6 @@ const message = ref<'' | 'unsupported' | 'openFailed' | 'downloadFailed'>('')
 const busy = ref(false)
 const dragging = ref(false)
 const formats = ['PDF', 'PNG', 'JPEG'] as const
-const colors = ['#ffffff', '#000000', '#f05252', '#ffc444', '#36c887', '#4185ee']
 const width = computed(() => image.value?.naturalWidth || 1536)
 const height = computed(() => image.value?.naturalHeight || 1024)
 const pdf = computed(() => settings.format === 'PDF')
@@ -166,19 +166,7 @@ async function save() {
           <small v-if="settings.shape !== 'square'" class="hex-note">{{ t.hexNote }}</small>
           <Slider :label="t.lineWidth" v-model="settings.weight" :min="0.5" :max="10" :step="0.5" unit="px" />
           <Slider :label="t.opacity" v-model="settings.opacity" :min="0" :max="100" :step="1" unit="%" />
-          <div class="colors">
-            {{ t.lineColour }}
-            <div class="swatches">
-              <button v-for="color in colors" :key="color" :aria-label="t.useColour + ' ' + color"
-                :style="{ background: color, color: color === '#ffffff' ? '#222' : 'white' }"
-                :aria-pressed="settings.color === color" @click="settings.color = color">
-                <Check v-if="settings.color === color" :size="15" :stroke-width="3" />
-              </button>
-              <label :style="{ background: colors.includes(settings.color) ? 'white' : settings.color }">
-                <Palette :size="16" /><input type="color" :aria-label="t.customColour" v-model="settings.color">
-              </label>
-            </div>
-          </div>
+          <GridColour v-model:colour="settings.color" v-model:inverted="settings.inverted" />
         </template>
       </section>
       <section>

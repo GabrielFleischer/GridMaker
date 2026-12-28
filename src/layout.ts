@@ -28,6 +28,8 @@ export interface Settings {
   y: number
   /** Hexadecimal RGB stroke color. */
   color: string
+  /** Use the opposite colour of the image beneath each stroke. */
+  inverted: boolean
   /** Stroke width in image pixels. */
   weight: number
   /** Stroke opacity as a percentage. */
@@ -39,7 +41,7 @@ export function defaults(width: number): Settings {
   return {
     format: 'PDF', gridEnabled: true, shape: 'square', pixels: Math.max(1, Math.round(width / 20)),
     cm: 1, paper: 'A4', landscape: true, tiled: false, x: 0, y: 0,
-    color: '#000000', weight: 2, opacity: 65,
+    color: '#000000', inverted: false, weight: 2, opacity: 65,
   }
 }
 

@@ -32,7 +32,7 @@ button:disabled { opacity: .45; cursor: default }
 button svg, h2 svg { width: 18px; height: 18px }
 svg { flex-shrink: 0; stroke-width: 1.8 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
-header, .file, .toolbar, .title, .slider, .colors, .swatches, .paper {
+header, .file, .toolbar, .title, .slider, .paper {
   display: flex;
   align-items: center;
 }
@@ -157,8 +157,7 @@ footer {
 }
 .grid-switch input:checked { background: var(--accent) }
 .grid-switch input:checked::before { transform: translateX(16px) }
-.title, .colors, .slider { justify-content: space-between }
-.colors { flex-wrap: wrap; gap: 10px }
+.title, .slider { justify-content: space-between }
 h2 { font-size: 17px; font-weight: 720; letter-spacing: -.4px; gap: 10px }
 h2 svg { color: var(--accent); width: 20px; height: 20px }
 .reset { font-size: 13px; color: var(--muted); gap: 5px; padding: 2px }
@@ -178,7 +177,7 @@ h2 svg { color: var(--accent); width: 20px; height: 20px }
   border-color: var(--accent);
 }
 .slider { gap: 13px }
-.slider span, .colors, .paper { font-size: 13px; font-weight: 600 }
+.slider span, .paper { font-size: 13px; font-weight: 600 }
 .slider span { width: 86px; flex: none; overflow-wrap: anywhere }
 .number {
   border-radius: 7px;
@@ -223,21 +222,6 @@ input[type=range]::-moz-range-thumb {
   border: 0;
   border-radius: 50%;
 }
-.swatches { gap: 7px }
-.swatches > * {
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid #0002;
-  cursor: pointer;
-  position: relative;
-}
-.swatches button[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px }
-.swatches input { opacity: 0; cursor: pointer; position: absolute; inset: 0; width: 100%; height: 100% }
-.swatches label:focus-within { outline: 2px solid var(--accent) }
 .paper { gap: 16px }
 .paper > * { flex: 1; display: grid; gap: 8px }
 .paper span { position: relative }
@@ -311,8 +295,6 @@ small { color: var(--muted); font-size: 12px }
   .toolbar .zoom { margin: auto }
   aside section { padding: 16px }
   .slider { gap: 8px }
-  .swatches { gap: 6px }
-  .swatches > * { width: 23px; height: 23px }
   .paper { gap: 10px }
 }
 @media (max-width: 355px) {

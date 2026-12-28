@@ -1,3 +1,4 @@
+import { invertedInk } from './inverted'
 import { gridPath } from './grid'
 import { layout, tile, type Settings } from './layout'
 
@@ -24,24 +25,29 @@ function encode(canvas: HTMLCanvasElement, jpeg: boolean): Promise<Blob> {
   })
 }
 
-function raster(ctx: CanvasRenderingContext2D, settings: Settings) {
-  if (settings.gridEnabled) {
-    const { width, height } = ctx.canvas
-    const plan = layout(width, height, settings)
-    ctx.globalAlpha = settings.opacity / 100
+function drawGrid(ctx: CanvasRenderingContext2D, image: HTMLImageElement, settings: Settings) {
+  const { width, height } = ctx.canvas
+  const plan = layout(width, height, settings)
+  ctx.globalAlpha = settings.opacity / 100
+  if (settings.inverted) {
+    const pattern = ctx.createPattern(invertedInk(image), 'no-repeat')
+    if (!pattern) throw new Error('Could not create the grid pattern.')
+    ctx.strokeStyle = pattern
+  } else {
     ctx.strokeStyle = settings.color
-    ctx.lineWidth = settings.weight
-    ctx.stroke(new Path2D(gridPath(width, height, plan.cell, settings)))
   }
-  return encode(ctx.canvas, settings.format === 'JPEG')
+  ctx.lineWidth = settings.weight
+  ctx.stroke(new Path2D(gridPath(width, height, plan.cell, settings)))
 }
 
 async function printFile(ctx: CanvasRenderingContext2D, settings: Settings) {
   const { PDFDocument, rgb, pushGraphicsState, popGraphicsState, rectangle, clip,
     endPath } = await import('pdf-lib')
   const doc = await PDFDocument.create()
-  const bytes = await (await encode(ctx.canvas, true)).arrayBuffer()
-  const image = await doc.embedJpg(bytes)
+  // Inverted lines depend on each source pixel. Composite once before cropping sheets.
+  const composite = settings.gridEnabled && settings.inverted
+  const bytes = await (await encode(ctx.canvas, !composite)).arrayBuffer()
+  const image = await (composite ? doc.embedPng(bytes) : doc.embedJpg(bytes))
   const { width, height } = image
   const plan = layout(width, height, settings)
   const { scale, pageWidth, pageHeight } = plan
@@ -61,7 +67,7 @@ async function printFile(ctx: CanvasRenderingContext2D, settings: Settings) {
       x: x - area.x * scale, y: y - (height - area.y) * scale,
       width: width * scale, height: height * scale,
     })
-    if (settings.gridEnabled) {
+    if (settings.gridEnabled && !settings.inverted) {
       const offset = { ...settings, x: settings.x - area.x, y: settings.y - area.y }
       page.drawSvgPath(gridPath(area.width, area.height, plan.cell, offset), {
         x, y, scale, borderColor: color, borderWidth: settings.weight,
@@ -76,7 +82,11 @@ async function printFile(ctx: CanvasRenderingContext2D, settings: Settings) {
 /** Download a snapshot of the current editor settings and decoded image. */
 export async function download(image: HTMLImageElement, filename: string, settings: Settings) {
   const ctx = sourceCanvas(image, settings.format !== 'PNG')
-  const file = settings.format === 'PDF' ? await printFile(ctx, settings) : await raster(ctx, settings)
+  if (settings.gridEnabled && (settings.format !== 'PDF' || settings.inverted)) {
+    drawGrid(ctx, image, settings)
+  }
+  const file = settings.format === 'PDF' ? await printFile(ctx, settings) :
+    await encode(ctx.canvas, settings.format === 'JPEG')
   const link = document.createElement('a')
   link.href = URL.createObjectURL(file)
   link.download = filename.replace(/\.[^.]+$/, '') + '-grid.' + settings.format.toLowerCase()

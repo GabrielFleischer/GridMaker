@@ -12,6 +12,8 @@ Choose squares or hexagons. Cell size measures the distance between opposite sid
 
 Turn off **Grid** to preview and export the image without grid lines. Turn it back on to restore the grid and its position.
 
+Open **Grid colour** to pick a colour or enter a hex code. The preset colours and **Inverted** appear below the picker. Inverted lines follow the opposite colour of each pixel underneath. Where the opposite colour blends into the image, Grid Maker uses black or white. Set opacity to 100% for the strongest contrast.
+
 ## Print a PDF
 
 Choose a paper size, orientation and cell size in centimeters. Each sheet has 1 cm margins.
@@ -22,6 +24,8 @@ Choose a paper size, orientation and cell size in centimeters. Each sheet has 1 
 Dashed orange lines mark sheet boundaries in the preview. Print at 100% or actual size. Trim the margins and join sheets from left to right, then top to bottom.
 
 The editor limits layouts to 100 sheets and approximately 40,000 cells.
+
+Inverted PDF grids use the original image resolution so each line can change colour across the image. Fixed-colour PDF grids use vector lines.
 
 PNG and JPEG use the original image dimensions and pixel units. PNG preserves transparency. JPEG and PDF use a white background.
 
@@ -34,7 +38,7 @@ npm ci
 npm run dev
 ```
 
-Run `npm test` for geometry and layout tests. Run `npm run build` to type-check the app and produce `dist/`. Use `npm run preview` to inspect the build.
+Run `npm test` to check grid geometry, print layouts, inverted colours and language selection. Run `npm run build` to type-check the app and produce `dist/`. Use `npm run preview` to inspect the build.
 
 ## GitHub Pages
 
