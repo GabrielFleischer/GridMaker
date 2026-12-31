@@ -1,3 +1,5 @@
+import type { DynamicHue, FixedPreset } from './colours'
+
 /** Paper dimensions in centimeters, shortest side first. */
 export const papers = {
   A5: [14.8, 21], A4: [21, 29.7], A3: [29.7, 42], A2: [42, 59.4],
@@ -28,12 +30,22 @@ export interface Settings {
   y: number
   /** Hexadecimal RGB stroke color. */
   color: string
-  /** Use the opposite colour of the image beneath each stroke. */
-  inverted: boolean
+  /** Last fixed dot selected, even when the custom hex matches a preset. */
+  fixedPreset: FixedPreset
+  /** Last custom stroke colour in Fixed mode. */
+  customColour: string
+  /** Last custom hue in Dynamic mode, stored as a hex colour. */
+  customHue: string
+  /** Palette used for local contrast when the grid colour is dynamic. */
+  dynamicHue: DynamicHue
+  /** Adapt the stroke colour to the local image background. */
+  highContrast: boolean
   /** Stroke width in image pixels. */
   weight: number
   /** Stroke opacity as a percentage. */
   opacity: number
+  /** Extra weight for squared luma differences in Dynamic mode. */
+  lumaWeight: number
 }
 
 /** Start with a landscape sheet and roughly twenty columns for image downloads. */
@@ -41,7 +53,8 @@ export function defaults(width: number): Settings {
   return {
     format: 'PDF', gridEnabled: true, shape: 'square', pixels: Math.max(1, Math.round(width / 20)),
     cm: 1, paper: 'A4', landscape: true, tiled: false, x: 0, y: 0,
-    color: '#000000', inverted: false, weight: 2, opacity: 65,
+    color: '#000000', fixedPreset: 'black', customColour: '#000000',
+    highContrast: false, dynamicHue: 'auto', customHue: '#000000', weight: 2, opacity: 65, lumaWeight: 1,
   }
 }
 

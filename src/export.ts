@@ -1,8 +1,16 @@
-import { invertedInk } from './inverted'
 import { gridPath } from './grid'
 import { layout, tile, type Settings } from './layout'
 
-function sourceCanvas(image: HTMLImageElement, white: boolean) {
+/** Format an error for the console and diagnostics panel, redacting local and remote URLs. */
+export function describeError(error: unknown) {
+  const reason = error instanceof Error || error instanceof DOMException
+    ? error.name + ': ' + error.message
+    : String(error)
+  return reason.replace(/(?:blob:|data:|https?:\/\/|file:\/\/)[^\s]+/gi, '[URL]').slice(0, 400)
+}
+
+/** Draw the original image at source resolution with an optional white background. */
+export function sourceCanvas(image: HTMLImageElement, white: boolean) {
   const canvas = document.createElement('canvas')
   canvas.width = image.naturalWidth
   canvas.height = image.naturalHeight
@@ -16,7 +24,8 @@ function sourceCanvas(image: HTMLImageElement, white: boolean) {
   return ctx
 }
 
-function encode(canvas: HTMLCanvasElement, jpeg: boolean): Promise<Blob> {
+/** Encode a rendered canvas for download or use as a transparent grid layer. */
+export function encode(canvas: HTMLCanvasElement, jpeg: boolean): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(blob => {
       if (blob) resolve(blob)
@@ -25,17 +34,10 @@ function encode(canvas: HTMLCanvasElement, jpeg: boolean): Promise<Blob> {
   })
 }
 
-function drawGrid(ctx: CanvasRenderingContext2D, image: HTMLImageElement, settings: Settings) {
+function drawGrid(ctx: CanvasRenderingContext2D, settings: Settings) {
   const { width, height } = ctx.canvas
   const plan = layout(width, height, settings)
-  ctx.globalAlpha = settings.opacity / 100
-  if (settings.inverted) {
-    const pattern = ctx.createPattern(invertedInk(image), 'no-repeat')
-    if (!pattern) throw new Error('Could not create the grid pattern.')
-    ctx.strokeStyle = pattern
-  } else {
-    ctx.strokeStyle = settings.color
-  }
+  ctx.strokeStyle = settings.color
   ctx.lineWidth = settings.weight
   ctx.stroke(new Path2D(gridPath(width, height, plan.cell, settings)))
 }
@@ -44,8 +46,8 @@ async function printFile(ctx: CanvasRenderingContext2D, settings: Settings) {
   const { PDFDocument, rgb, pushGraphicsState, popGraphicsState, rectangle, clip,
     endPath } = await import('pdf-lib')
   const doc = await PDFDocument.create()
-  // Inverted lines depend on each source pixel. Composite once before cropping sheets.
-  const composite = settings.gridEnabled && settings.inverted
+  // Composite the full High Contrast grid once so every sheet uses the same colours.
+  const composite = settings.gridEnabled && settings.highContrast
   const bytes = await (await encode(ctx.canvas, !composite)).arrayBuffer()
   const image = await (composite ? doc.embedPng(bytes) : doc.embedJpg(bytes))
   const { width, height } = image
@@ -67,7 +69,7 @@ async function printFile(ctx: CanvasRenderingContext2D, settings: Settings) {
       x: x - area.x * scale, y: y - (height - area.y) * scale,
       width: width * scale, height: height * scale,
     })
-    if (settings.gridEnabled && !settings.inverted) {
+    if (settings.gridEnabled && !settings.highContrast) {
       const offset = { ...settings, x: settings.x - area.x, y: settings.y - area.y }
       page.drawSvgPath(gridPath(area.width, area.height, plan.cell, offset), {
         x, y, scale, borderColor: color, borderWidth: settings.weight,
@@ -80,10 +82,23 @@ async function printFile(ctx: CanvasRenderingContext2D, settings: Settings) {
 }
 
 /** Download a snapshot of the current editor settings and decoded image. */
-export async function download(image: HTMLImageElement, filename: string, settings: Settings) {
+export async function download(image: HTMLImageElement, filename: string, settings: Settings, overlay?: Blob) {
   const ctx = sourceCanvas(image, settings.format !== 'PNG')
-  if (settings.gridEnabled && (settings.format !== 'PDF' || settings.inverted)) {
-    drawGrid(ctx, image, settings)
+  if (settings.gridEnabled && settings.opacity > 0) {
+    ctx.globalAlpha = settings.opacity / 100
+    if (settings.highContrast) {
+      if (!overlay) throw new Error('Missing High Contrast overlay.')
+      const layer = new Image()
+      layer.src = URL.createObjectURL(overlay)
+      try {
+        await layer.decode()
+        ctx.drawImage(layer, 0, 0)
+      } finally {
+        URL.revokeObjectURL(layer.src)
+      }
+    } else if (settings.format !== 'PDF') {
+      drawGrid(ctx, settings)
+    }
   }
   const file = settings.format === 'PDF' ? await printFile(ctx, settings) :
     await encode(ctx.canvas, settings.format === 'JPEG')

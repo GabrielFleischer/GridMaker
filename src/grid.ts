@@ -6,7 +6,8 @@ function wrap(value: number, period: number) {
 }
 
 /** Build a single stroke path in image pixels, including partial cells at the edges. */
-export function gridPath(width: number, height: number, size: number, grid: Settings): string {
+export function gridPath(width: number, height: number, size: number,
+  grid: Pick<Settings, 'shape' | 'x' | 'y'>): string {
   const lines: string[] = []
   if (grid.shape === 'square') {
     for (let x = wrap(grid.x, size); x <= width; x += size) {

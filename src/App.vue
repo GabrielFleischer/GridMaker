@@ -10,7 +10,8 @@ import { useLanguage } from './language'
 import Workspace from './Workspace.vue'
 import Slider from './Slider.vue'
 import { defaults, layout, papers, setPrintScale, tile, type Settings } from './layout'
-import { download } from './export'
+import { useContrast } from './useContrast'
+import { describeError, download } from './export'
 import blank from './blank.svg'
 
 const { t } = useLanguage()
@@ -39,6 +40,10 @@ const width = computed(() => image.value?.naturalWidth || 1536)
 const height = computed(() => image.value?.naturalHeight || 1024)
 const pdf = computed(() => settings.format === 'PDF')
 const plan = computed(() => layout(width.value, height.value, settings))
+const { overlay, pending, failed, diagnostics, retry } = useContrast(image, settings,
+  computed(() => plan.value.error ? 0 : plan.value.cell))
+const preparing = computed(() => busy.value || (pending.value && !failed.value))
+const exportDisabled = computed(() => preparing.value || failed.value || !image.value || !!plan.value.error)
 const printScale = computed({
   get: () => Math.round(plan.value.scale / plan.value.fit * 100),
   set: (percent: number) => setPrintScale(settings, plan.value, percent),
@@ -106,12 +111,13 @@ function move(x: number, y: number) {
 }
 
 async function save() {
-  if (!image.value || busy.value || plan.value.error) return
+  if (!image.value || exportDisabled.value) return
   busy.value = true
   message.value = ''
   try {
-    await download(image.value, displayName.value, { ...settings })
-  } catch {
+    await download(image.value, displayName.value, { ...settings }, overlay.value?.blob)
+  } catch (error) {
+    console.error('[Grid Maker] Export failed', settings.format, describeError(error))
     message.value = 'downloadFailed'
   } finally {
     busy.value = false
@@ -166,7 +172,9 @@ async function save() {
           <small v-if="settings.shape !== 'square'" class="hex-note">{{ t.hexNote }}</small>
           <Slider :label="t.lineWidth" v-model="settings.weight" :min="0.5" :max="10" :step="0.5" unit="px" />
           <Slider :label="t.opacity" v-model="settings.opacity" :min="0" :max="100" :step="1" unit="%" />
-          <GridColour v-model:colour="settings.color" v-model:inverted="settings.inverted" />
+          <GridColour :settings @change="Object.assign(settings, $event)" />
+          <Slider v-if="settings.highContrast" :label="t.lumaWeight" v-model="settings.lumaWeight"
+            :min="0" :max="10" :step="0.1" unit="σ" />
         </template>
       </section>
       <section>
@@ -221,13 +229,20 @@ async function save() {
         {{ t[message] }}<button :aria-label="t.dismiss" @click="message = ''"><X /></button>
       </div>
       <p v-if="plan.error" role="alert">{{ t[plan.error] }}</p>
-      <button class="action primary" :disabled="busy || !image || !!plan.error" @click="save">
-        <LoaderCircle v-if="busy" class="spin" /><Download v-else />
-        {{ busy ? t.preparing : t.exportFile.replace('{format}', settings.format) }}
+      <div v-if="failed" class="notice" role="alert">
+        {{ t.contrastFailed }}<button @click="retry">{{ t.retry }}</button>
+      </div>
+      <details v-if="failed" class="diagnostics">
+        <summary>{{ t.errorDetails }}</summary>
+        <pre>{{ diagnostics }}</pre>
+      </details>
+      <button class="action primary" :disabled="exportDisabled" @click="save">
+        <LoaderCircle v-if="preparing" class="spin" /><Download v-else />
+        {{ preparing ? t.preparing : t.exportFile.replace('{format}', settings.format) }}
       </button>
     </footer>
 
-    <Workspace v-if="image" :inert="optionsOpen" :image :name="displayName" :settings :plan @move="move" />
+    <Workspace v-if="image" :inert="optionsOpen" :image :name="displayName" :settings :plan :overlay @move="move" />
     <section v-else class="workspace loading">{{ t.opening }}</section>
   </main>
 </template>
